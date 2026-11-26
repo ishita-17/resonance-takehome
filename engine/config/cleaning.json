@@ -1,0 +1,20 @@
+{
+  "_about": "Cleaning rules. Proposed by an LLM from a profile of the raw files; applied by clean.py. A human must review and set approved_by before use in production.",
+  "approved_by": null,
+  "payer_aliases": {
+    "PY01": "PY01",
+    "NORTHWIND HP": "PY01",
+    "NORTHWIND HEALTH PLAN": "PY01",
+    "PY02": "PY02",
+    "HARBOR MEDICAID": "PY02",
+    "HARBOR MEDICAID PLAN": "PY02",
+    "PY03": "PY03",
+    "SUMMIT CARE": "PY03",
+    "SUMMIT CARE PARTNERS": "PY03"
+  },
+  "payer_alias_match": "strip whitespace, upper-case, then look up",
+  "date_formats": ["%Y-%m-%d", "%m/%d/%Y"],
+  "date_note": "Slash dates are read as US month/day. clean.py reports any slash date where the other reading would also be valid and the US reading puts submission before the date of service.",
+  "text_fields_strip_upper": ["service_code", "modifier", "auth_id", "patient_id", "agency_id"],
+  "history_exact_duplicate_rows": "drop (export artefact, not a payer duplicate)"
+}

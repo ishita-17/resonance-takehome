@@ -1,0 +1,65 @@
+{
+  "_about": "Payer rules as data. Each rule has the payer(s) it applies to, the dates of service it covers (inclusive, null = open) and its source. Drafted from the manuals, bulletins and claims history; a human must review and set approved_by.",
+  "approved_by": null,
+  "rules": [
+    {"id": "DUP-1", "code": "D05", "type": "duplicate", "payers": ["PY01", "PY02", "PY03"],
+     "from": null, "to": null,
+     "source": "billing_basics.md; PY01 manual 6.4; PY02 manual Duplicates; PY03 handbook 9.4",
+     "text": "A new claim (frequency 1) for the same patient, service, date of service and payer as any claim already submitted is a duplicate. Corrected claims (frequency 7) are not."},
+
+    {"id": "TF-PY01-30", "code": "D03", "type": "timely_filing", "payers": ["PY01"],
+     "from": null, "to": "2026-07-31", "params": {"days": 30},
+     "source": "PY01 manual 6.1", "text": "Claims must be received within 30 days of the date of service."},
+    {"id": "TF-PY01-45", "code": "D03", "type": "timely_filing", "payers": ["PY01"],
+     "from": "2026-08-01", "to": null, "params": {"days": 45},
+     "source": "PY01 bulletin 2026-07", "text": "From 1 Aug 2026 dates of service, claims must be received within 45 days."},
+    {"id": "TF-PY03-60", "code": "D03", "type": "timely_filing", "payers": ["PY03"],
+     "from": null, "to": null, "params": {"days": 60},
+     "source": "PY03 handbook 9.3", "text": "Claims must be received within 60 days of the date of service."},
+
+    {"id": "AUTH-MISSING", "code": "D07", "type": "auth_missing", "payers": ["PY01", "PY02", "PY03"],
+     "from": null, "to": null,
+     "source": "PY01 manual 4.5; PY02 manual Authorizations; PY03 handbook 9.2",
+     "text": "Every claim must quote a prior authorization number."},
+    {"id": "AUTH-VALID", "code": "D08", "type": "auth_valid", "payers": ["PY01", "PY02", "PY03"],
+     "from": null, "to": null,
+     "source": "billing_basics.md; PY01 manual 4.5; PY03 handbook 9.2",
+     "text": "The authorization must exist and be for the claim's patient, payer and service, and cover the date of service."},
+
+    {"id": "MOD-PY02-U2", "code": "D04", "type": "modifier", "payers": ["PY02"],
+     "from": null, "to": "2026-08-31",
+     "params": {"service": "T1019", "weekday": "U2", "weekend": "U2"},
+     "source": "PY02 manual Modifiers", "text": "Personal care (T1019) must be billed with modifier U2."},
+    {"id": "MOD-PY02-U3", "code": "D04", "type": "modifier", "payers": ["PY02"],
+     "from": "2026-09-01", "to": null,
+     "params": {"service": "T1019", "weekday": "U2", "weekend": "U3"},
+     "source": "PY02 bulletin 2026-08", "text": "From 1 Sep 2026, weekend T1019 must use U3; weekday T1019 keeps U2."},
+
+    {"id": "EVV-REQUIRED", "code": "D01", "type": "evv_required", "payers": ["PY01", "PY02", "PY03"],
+     "from": null, "to": null,
+     "source": "billing_basics.md; PY01 manual 4.2; PY02 Visit verification; PY03 handbook 9.1",
+     "text": "There must be a verified EVV visit for the patient, service and date of service (clock-in date). Pending or rejected visits do not count."},
+
+    {"id": "EVV-UNITS-PY01", "code": "D09", "type": "evv_units", "payers": ["PY01"],
+     "from": null, "to": null, "params": {"rounding": "eight_minute"},
+     "source": "PY01 manual 4.3", "text": "Units may not exceed verified time; 8 or more leftover minutes count as one more unit."},
+    {"id": "EVV-UNITS-FLOOR", "code": "D09", "type": "evv_units", "payers": ["PY02", "PY03"],
+     "from": null, "to": null, "params": {"rounding": "floor"},
+     "source": "PY02 Visit verification; PY03 handbook 9.1", "text": "Units may not exceed complete 15-minute blocks of verified time."},
+
+    {"id": "PY03-AMEND-3", "code": "D10", "type": "whole_hours", "payers": ["PY03"],
+     "from": "2026-07-01", "to": null, "params": {"multiple": 4, "alt_code": "D99"},
+     "source": "Found in claims history (remark: 'Contract amendment 3'); PY03 handbook 9.5 allows contract-specific rules",
+     "text": "From 1 Jul 2026 dates of service, units must be whole hours (a multiple of 4)."},
+
+    {"id": "DAILY-MAX-PY02", "code": "D06", "type": "daily_max", "payers": ["PY02"],
+     "from": null, "to": null, "params": {"max_units": 32, "count_same_service": false},
+     "source": "PY02 manual Daily maximum; same-service exclusion found in claims history",
+     "text": "A member's paid units for a day, across all services, may not go above 32. History: an earlier paid claim for the same service and day (only possible for a duplicate) is not counted, so a duplicate is reported as D05, not D06."},
+
+    {"id": "AUTH-BALANCE", "code": "D02", "type": "auth_balance", "payers": ["PY01", "PY02", "PY03"],
+     "from": null, "to": null,
+     "source": "billing_basics.md; all manuals",
+     "text": "Paid claims draw units from the authorization in submission order; a claim whose units exceed what is left is denied."}
+  ]
+}

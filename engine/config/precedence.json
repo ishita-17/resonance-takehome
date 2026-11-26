@@ -1,0 +1,291 @@
+{
+  "_about": "Code precedence found in claims history by engine/precedence.py. A human must review and set approved_by.",
+  "approved_by": null,
+  "derived_from": "whole history; history outcomes and new-claim predictions on one timeline",
+  "order": [
+    "D01",
+    "D09",
+    "D07",
+    "D08",
+    "D04",
+    "D10",
+    "D06",
+    "D02",
+    "D03",
+    "D05"
+  ],
+  "payer_orders": {
+    "PY03": [
+      "D01",
+      "D07",
+      "D08",
+      "D04",
+      "D10",
+      "D09",
+      "D06",
+      "D02",
+      "D03",
+      "D05"
+    ]
+  },
+  "payer_notes": {
+    "PY03": {
+      "contradicts_shared": [
+        "D07>D09 (3 cases)",
+        "D10>D09 (16 cases)"
+      ],
+      "conflicts": []
+    }
+  },
+  "conflicts": [],
+  "pairs": [
+    {
+      "pair": "D05 vs D03",
+      "D05_reported": 0,
+      "D03_reported": 1,
+      "examples": 1,
+      "one_sided": true
+    },
+    {
+      "pair": "D05 vs D09",
+      "D05_reported": 0,
+      "D09_reported": 1,
+      "examples": 1,
+      "one_sided": true
+    },
+    {
+      "pair": "D03 vs D07",
+      "D03_reported": 0,
+      "D07_reported": 5,
+      "examples": 5,
+      "one_sided": true
+    },
+    {
+      "pair": "D03 vs D08",
+      "D03_reported": 0,
+      "D08_reported": 4,
+      "examples": 4,
+      "one_sided": true
+    },
+    {
+      "pair": "D03 vs D01",
+      "D03_reported": 0,
+      "D01_reported": 11,
+      "examples": 11,
+      "one_sided": true
+    },
+    {
+      "pair": "D03 vs D09",
+      "D03_reported": 0,
+      "D09_reported": 20,
+      "examples": 20,
+      "one_sided": true
+    },
+    {
+      "pair": "D03 vs D02",
+      "D03_reported": 0,
+      "D02_reported": 7,
+      "examples": 7,
+      "one_sided": true
+    },
+    {
+      "pair": "D07 vs D01",
+      "D07_reported": 0,
+      "D01_reported": 4,
+      "examples": 4,
+      "one_sided": true
+    },
+    {
+      "pair": "D07 vs D09",
+      "D07_reported": 0,
+      "D09_reported": 5,
+      "examples": 5,
+      "one_sided": true
+    },
+    {
+      "pair": "D07 vs D06",
+      "D07_reported": 3,
+      "D06_reported": 0,
+      "examples": 3,
+      "one_sided": true
+    },
+    {
+      "pair": "D08 vs D01",
+      "D08_reported": 0,
+      "D01_reported": 4,
+      "examples": 4,
+      "one_sided": true
+    },
+    {
+      "pair": "D08 vs D09",
+      "D08_reported": 0,
+      "D09_reported": 6,
+      "examples": 6,
+      "one_sided": true
+    },
+    {
+      "pair": "D08 vs D06",
+      "D08_reported": 1,
+      "D06_reported": 0,
+      "examples": 1,
+      "one_sided": true
+    },
+    {
+      "pair": "D04 vs D01",
+      "D04_reported": 0,
+      "D01_reported": 2,
+      "examples": 2,
+      "one_sided": true
+    },
+    {
+      "pair": "D04 vs D09",
+      "D04_reported": 0,
+      "D09_reported": 2,
+      "examples": 2,
+      "one_sided": true
+    },
+    {
+      "pair": "D04 vs D06",
+      "D04_reported": 4,
+      "D06_reported": 0,
+      "examples": 4,
+      "one_sided": true
+    },
+    {
+      "pair": "D01 vs D06",
+      "D01_reported": 5,
+      "D06_reported": 0,
+      "examples": 5,
+      "one_sided": true
+    },
+    {
+      "pair": "D09 vs D06",
+      "D09_reported": 10,
+      "D06_reported": 0,
+      "examples": 10,
+      "one_sided": true
+    },
+    {
+      "pair": "D09 vs D02",
+      "D09_reported": 4,
+      "D02_reported": 0,
+      "examples": 4,
+      "one_sided": true
+    },
+    {
+      "pair": "D06 vs D02",
+      "D06_reported": 2,
+      "D02_reported": 0,
+      "examples": 2,
+      "one_sided": true
+    }
+  ],
+  "uncertain_pairs": {
+    "PY01": [
+      "D01>D02",
+      "D01>D04",
+      "D01>D05",
+      "D01>D09",
+      "D01>D10",
+      "D02>D05",
+      "D03>D05",
+      "D04>D02",
+      "D04>D03",
+      "D04>D05",
+      "D04>D10",
+      "D06>D02",
+      "D06>D03",
+      "D06>D05",
+      "D07>D02",
+      "D07>D04",
+      "D07>D05",
+      "D07>D08",
+      "D07>D10",
+      "D08>D02",
+      "D08>D04",
+      "D08>D05",
+      "D08>D06",
+      "D08>D10",
+      "D09>D04",
+      "D09>D05",
+      "D09>D10",
+      "D10>D02",
+      "D10>D03",
+      "D10>D05",
+      "D10>D06"
+    ],
+    "PY02": [
+      "D01>D02",
+      "D01>D04",
+      "D01>D05",
+      "D01>D09",
+      "D01>D10",
+      "D02>D05",
+      "D03>D05",
+      "D04>D02",
+      "D04>D03",
+      "D04>D05",
+      "D04>D10",
+      "D06>D02",
+      "D06>D03",
+      "D06>D05",
+      "D07>D02",
+      "D07>D04",
+      "D07>D05",
+      "D07>D08",
+      "D07>D10",
+      "D08>D02",
+      "D08>D04",
+      "D08>D05",
+      "D08>D06",
+      "D08>D10",
+      "D09>D04",
+      "D09>D05",
+      "D09>D10",
+      "D10>D02",
+      "D10>D03",
+      "D10>D05",
+      "D10>D06"
+    ],
+    "PY03": [
+      "D01>D03",
+      "D01>D04",
+      "D01>D05",
+      "D01>D06",
+      "D01>D07",
+      "D01>D08",
+      "D01>D09",
+      "D02>D05",
+      "D03>D05",
+      "D04>D02",
+      "D04>D03",
+      "D04>D05",
+      "D04>D06",
+      "D04>D09",
+      "D04>D10",
+      "D06>D02",
+      "D06>D03",
+      "D06>D05",
+      "D07>D02",
+      "D07>D03",
+      "D07>D04",
+      "D07>D05",
+      "D07>D06",
+      "D07>D08",
+      "D07>D10",
+      "D08>D02",
+      "D08>D03",
+      "D08>D04",
+      "D08>D05",
+      "D08>D06",
+      "D08>D09",
+      "D08>D10",
+      "D09>D05",
+      "D09>D06",
+      "D10>D02",
+      "D10>D03",
+      "D10>D05",
+      "D10>D06"
+    ]
+  }
+}

@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Will this claim be approved?</title>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f7f6f3;
+    --card: #ffffff;
+    --border: #e7e5df;
+    --ink: #1c1b19;
+    --ink-2: #5b5a55;
+    --ink-3: #8a8983;
+    --blue: #2a78d6;
+    --blue-soft: #eaf2fc;
+    --orange: #eb6834;
+    --orange-soft: #fdeee6;
+    --good: #0f7b3f;
+    --good-soft: #e7f5ec;
+    --bad: #c2362f;
+    --bad-soft: #fcebea;
+    --skip: #8a8983;
+    --shadow: 0 1px 2px rgba(28,27,25,.04), 0 4px 16px rgba(28,27,25,.05);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 960px; margin: 0 auto; padding: 0 24px; }
+
+  /* header + tabs */
+  header { background: var(--card); border-bottom: 1px solid var(--border); }
+  header .wrap { padding-top: 40px; }
+  .eyebrow { font-size: 13px; font-weight: 600; color: var(--blue); letter-spacing: .05em; text-transform: uppercase; }
+  h1 { font-size: 38px; line-height: 1.15; margin: 6px 0 10px; letter-spacing: -0.02em; }
+  .intro { font-size: 18px; color: var(--ink-2); margin: 0 0 28px; max-width: 640px; }
+  .tabs { display: flex; gap: 4px; overflow-x: auto; }
+  .tab {
+    appearance: none; border: 0; background: none; cursor: pointer; font: inherit; font-size: 15px; font-weight: 500;
+    color: var(--ink-2); padding: 12px 16px; border-bottom: 2px solid transparent; white-space: nowrap;
+  }
+  .tab:hover { color: var(--ink); }
+  .tab[aria-selected="true"] { color: var(--blue); border-bottom-color: var(--blue); }
+  .tab:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; border-radius: 6px; }
+
+  main.wrap { padding: 40px 24px 70px; }
+  .panel { display: none; }
+  .panel.active { display: block; }
+  h2 { font-size: 26px; letter-spacing: -0.01em; margin: 0 0 6px; }
+  h3 { font-size: 17px; margin: 0 0 8px; }
+  .lead { color: var(--ink-2); font-size: 17px; margin: 0 0 26px; max-width: 640px; }
+  p { margin: 0 0 10px; }
+  .muted { color: var(--ink-2); }
+  .small { font-size: 14px; }
+
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 22px 24px; box-shadow: var(--shadow); }
+  .grid { display: grid; gap: 16px; }
+  .g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .g4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  @media (max-width: 820px) { .g3, .g4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 560px) { .g2, .g3, .g4 { grid-template-columns: 1fr; } h1 { font-size: 30px; } }
+  .mt { margin-top: 18px; }
+
+  /* stat tiles */
+  .tile .label { color: var(--ink-2); font-size: 14px; }
+  .tile .value { font-size: 34px; font-weight: 650; line-height: 1.1; margin: 6px 0 4px; letter-spacing: -0.01em; }
+  .tile .note { color: var(--ink-3); font-size: 13px; }
+
+  /* simple numbered points */
+  .points { display: grid; gap: 14px; }
+  .point { display: flex; gap: 14px; align-items: flex-start; }
+  .point .dot { flex: none; width: 32px; height: 32px; border-radius: 10px; background: var(--blue-soft); color: var(--blue);
+                display: grid; place-items: center; font-weight: 700; font-size: 15px; }
+  .point b { display: block; }
+
+  /* diagram */
+  .diagram svg { width: 100%; height: auto; display: block; }
+  .diagram .box { fill: var(--card); stroke: var(--border); stroke-width: 1.5; }
+  .diagram .num { fill: var(--blue); font-weight: 700; font-size: 17px; }
+  .diagram .title { fill: var(--ink); font-weight: 650; font-size: 19px; }
+  .diagram .sub { fill: var(--ink-2); font-size: 15.5px; }
+  .diagram .row { fill: var(--ink-3); font-size: 13px; font-weight: 600; letter-spacing: .07em; }
+  .diagram .flow { stroke: #a9a8a2; stroke-width: 2; fill: none; }
+  .diagram .loop { stroke: #a9a8a2; stroke-width: 1.5; fill: none; stroke-dasharray: 5 4; }
+  .diagram .looptext { fill: var(--ink-2); font-size: 14px; }
+  .diagram .pill-p { fill: var(--orange-soft); stroke: var(--orange); stroke-width: 1.2; }
+  .diagram .pill-a { fill: var(--blue-soft); stroke: var(--blue); stroke-width: 1.2; }
+  .diagram .pilltext { fill: var(--ink); font-size: 12.5px; font-weight: 500; }
+  .diagram .arrowhead { fill: #a9a8a2; }
+  .legend { display: flex; gap: 20px; flex-wrap: wrap; font-size: 13px; color: var(--ink-2); margin-top: 6px; }
+  .legend span { display: inline-flex; align-items: center; gap: 7px; }
+  .sw { width: 22px; height: 12px; border-radius: 6px; display: inline-block; border: 1.2px solid; }
+  .sw.p { background: var(--orange-soft); border-color: var(--orange); }
+  .sw.a { background: var(--blue-soft); border-color: var(--blue); }
+  .sw.d { border: none; height: 0; border-top: 2px dashed #a9a8a2; border-radius: 0; }
+
+  /* walkthrough */
+  .switch { display: inline-flex; background: #eeece7; border-radius: 12px; padding: 4px; gap: 4px; margin-bottom: 26px; flex-wrap: wrap; }
+  .switch button { appearance: none; border: 0; background: none; font: inherit; font-size: 15px; font-weight: 500; color: var(--ink-2);
+                   padding: 9px 16px; border-radius: 9px; cursor: pointer; }
+  .switch button[aria-pressed="true"] { background: var(--card); color: var(--ink); box-shadow: var(--shadow); }
+  .switch button:focus-visible { outline: 2px solid var(--blue); }
+  .story { display: none; }
+  .story.active { display: block; }
+  .steps { position: relative; margin: 0; padding: 0; list-style: none; }
+  .steps > li { position: relative; padding: 0 0 28px 54px; }
+  .steps > li::before { content: ""; position: absolute; left: 17px; top: 38px; bottom: 2px; width: 2px; background: var(--border); }
+  .steps > li:last-child::before { display: none; }
+  .steps .n { position: absolute; left: 0; top: 0; width: 36px; height: 36px; border-radius: 50%; background: var(--card);
+              border: 2px solid var(--blue); color: var(--blue); font-weight: 700; display: grid; place-items: center; font-size: 15px; }
+  .steps h3 { margin: 5px 0 10px; }
+  .raw { font: 13.5px/1.7 ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--card); border: 1px solid var(--border);
+         border-radius: 10px; padding: 12px 14px; white-space: normal; word-break: break-word; }
+  .raw mark { background: #fff1c7; border-radius: 4px; padding: 1px 3px; color: inherit; }
+  .raw .blank { background: #fff1c7; border-radius: 4px; padding: 1px 8px; color: var(--ink-3); }
+  .change { display: flex; flex-wrap: wrap; gap: 10px; }
+  .change span { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 6px 12px; font-size: 14.5px; }
+  .change code { font: 13px ui-monospace, Menlo, monospace; background: #f3f2ee; border-radius: 4px; padding: 1px 5px; }
+  .checks { border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: var(--card); }
+  .check { display: grid; grid-template-columns: 96px 1fr auto; gap: 12px; align-items: center; padding: 10px 16px; border-top: 1px solid var(--border); font-size: 14.5px; }
+  .check:first-child { border-top: 0; }
+  .check .why { color: var(--ink-2); }
+  .badge { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; font-weight: 600; border-radius: 999px; padding: 2px 10px; justify-self: start; }
+  .badge.ok { background: var(--good-soft); color: var(--good); }
+  .badge.no { background: var(--bad-soft); color: var(--bad); }
+  .badge.skip { background: #f0efeb; color: var(--skip); }
+  .check .code { font: 12.5px ui-monospace, Menlo, monospace; color: var(--bad); font-weight: 600; }
+  .verdict { display: inline-flex; align-items: center; gap: 10px; background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 10px 16px; }
+  .verdict b { font-size: 18px; }
+  .verdict.bad b { color: var(--bad); }
+  .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; max-width: 560px; }
+  .compare > div { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px 16px; }
+  .compare .k { font-size: 13px; color: var(--ink-2); }
+  .compare .v { font-weight: 650; font-size: 17px; }
+  .match { display: inline-flex; align-items: center; gap: 8px; margin-top: 12px; background: var(--good-soft); color: var(--good); font-weight: 600; border-radius: 10px; padding: 8px 14px; }
+  blockquote { margin: 0; background: var(--card); border: 1px solid var(--border); border-left: 4px solid var(--blue); border-radius: 10px; padding: 12px 16px; color: var(--ink-2); font-size: 15px; }
+  .note-box { background: var(--blue-soft); border-radius: 12px; padding: 14px 18px; font-size: 15px; }
+
+  /* bar charts */
+  .chart .sub { color: var(--ink-2); font-size: 14px; margin: -4px 0 14px; }
+  .bars { display: grid; grid-template-columns: max-content 1fr; column-gap: 14px; row-gap: 7px; align-items: center; }
+  .bars .cat { font-size: 14px; color: var(--ink-2); white-space: nowrap; }
+  .bars .lane { position: relative; height: 22px; border-left: 1px solid var(--border); }
+  .bars .bar { position: absolute; left: 0; top: 2px; height: 18px; background: var(--blue); border-radius: 0 4px 4px 0; outline: none; }
+  .bars .bar.dim { background: #b9b8b2; }
+  .bars .bar:hover, .bars .bar:focus-visible { filter: brightness(1.08); box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--blue); }
+  .bars .val { position: absolute; top: 1px; font-size: 13px; color: var(--ink); font-variant-numeric: tabular-nums; padding-left: 7px; pointer-events: none; }
+  details { margin-top: 12px; }
+  summary { cursor: pointer; color: var(--ink-2); font-size: 13px; }
+  details table { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 14px; }
+  details td, details th { text-align: left; padding: 5px 4px; border-bottom: 1px solid var(--border); }
+  details th { color: var(--ink-2); font-weight: 600; font-size: 13px; }
+  .num { text-align: right !important; font-variant-numeric: tabular-nums; }
+  #tip { position: fixed; pointer-events: none; z-index: 20; background: var(--card); color: var(--ink); border: 1px solid var(--border);
+         border-radius: 8px; padding: 7px 10px; font-size: 13px; box-shadow: var(--shadow); display: none; max-width: 260px; }
+  #tip b { display: block; }
+
+  /* claim lookup */
+  .lookup form { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .lookup label { font-weight: 600; font-size: 15px; width: 100%; }
+  .lookup input { flex: 1 1 240px; font: inherit; font-size: 17px; padding: 11px 14px; border: 1px solid var(--border);
+                  border-radius: 10px; background: var(--card); color: var(--ink); text-transform: uppercase; }
+  .lookup input::placeholder { text-transform: none; color: var(--ink-3); }
+  .lookup input:focus { outline: 2px solid var(--blue); outline-offset: 1px; border-color: var(--blue); }
+  .btn { appearance: none; border: 0; font: inherit; font-size: 15px; font-weight: 600; background: var(--blue); color: #fff;
+         padding: 11px 20px; border-radius: 10px; cursor: pointer; }
+  .btn:hover { filter: brightness(1.06); }
+  .btn:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 12px; font-size: 13px; color: var(--ink-2); }
+  .chip { appearance: none; font: 13px ui-monospace, Menlo, monospace; background: #f3f2ee; border: 1px solid var(--border);
+          border-radius: 999px; padding: 3px 10px; cursor: pointer; color: var(--ink); }
+  .chip:hover { border-color: var(--blue); }
+  .result-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+  .result-head .id { font: 600 22px ui-monospace, Menlo, monospace; }
+  .result-head .kind { color: var(--ink-2); font-size: 14px; }
+  .outcome { display: inline-flex; align-items: center; gap: 8px; font-weight: 650; font-size: 17px; border-radius: 12px; padding: 8px 14px; }
+  .outcome.paid { background: var(--good-soft); color: var(--good); }
+  .outcome.denied { background: var(--bad-soft); color: var(--bad); }
+  .outcome-why { color: var(--ink-2); font-size: 14px; margin-top: 4px; text-align: right; }
+  .facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; background: var(--border);
+           border: 1px solid var(--border); border-radius: 12px; overflow: hidden; margin: 18px 0; }
+  .facts > div { background: var(--card); padding: 10px 14px; }
+  .facts .k { font-size: 12.5px; color: var(--ink-2); }
+  .facts .v { font-weight: 600; font-size: 15px; }
+  @media (max-width: 700px) { .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); } .outcome-why { text-align: left; } }
+  .rsec { margin-top: 16px; }
+  .rsec h4 { font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--ink-3); margin: 0 0 6px; }
+  .todo { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .todo li { display: grid; grid-template-columns: 150px 1fr; gap: 12px; align-items: start; font-size: 15px; }
+  @media (max-width: 700px) { .todo li { grid-template-columns: 1fr; gap: 4px; } }
+  .kind-tag { font-size: 12.5px; font-weight: 600; border-radius: 999px; padding: 2px 10px; background: var(--blue-soft); color: var(--blue); justify-self: start; }
+  .kind-tag.write_off { background: #f0efeb; color: var(--ink-2); }
+  .kind-tag.human_units, .kind-tag.human_choice { background: var(--orange-soft); color: #a8441b; }
+  .flaglist { margin: 0; padding-left: 18px; color: var(--ink-2); font-size: 14.5px; }
+  .notfound { color: var(--ink-2); }
+  .ask { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--border); }
+  .ask-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .btn.secondary { background: var(--card); color: var(--blue); border: 1px solid var(--blue); }
+  .btn:disabled { opacity: .6; cursor: wait; }
+  .ask-hint { font-size: 13px; color: var(--ink-3); }
+  .claude-box { margin-top: 12px; background: var(--blue-soft); border-radius: 12px; padding: 14px 16px; font-size: 15px; }
+  .claude-box .lbl { font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--blue); margin-bottom: 4px; }
+  .claude-box.err { background: var(--orange-soft); }
+  .claude-box.err .lbl { color: #a8441b; }
+  .claude-box code { font: 13px ui-monospace, Menlo, monospace; background: var(--card); border-radius: 4px; padding: 1px 5px; }
+  /* human in the loop */
+  .roles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+  @media (max-width: 900px) { .roles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 560px) { .roles { grid-template-columns: 1fr; } }
+  .role { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; box-shadow: var(--shadow); }
+  .role .when { font-size: 12px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: #a8441b; }
+  .role b { display: block; margin: 4px 0 4px; font-size: 15.5px; }
+  .role p { font-size: 14px; color: var(--ink-2); margin: 0; }
+  .callout { display: flex; gap: 14px; background: var(--orange-soft); border: 1px solid #f6cdb8; border-radius: 14px; padding: 16px 18px; }
+  .callout .icon { flex: none; width: 30px; height: 30px; border-radius: 50%; background: var(--orange); color: #fff; display: grid; place-items: center; font-weight: 700; }
+  .callout p { margin: 0; }
+  .who { display: inline-block; font-size: 12px; font-weight: 600; border-radius: 999px; padding: 1px 9px; margin-right: 6px; vertical-align: 1px; }
+  .who.engine { background: var(--blue-soft); color: var(--blue); }
+  .who.expert { background: var(--orange-soft); color: #a8441b; }
+  .q { margin: 6px 0 0; padding-left: 18px; color: var(--ink-2); font-size: 15px; }
+  .q li { margin: 3px 0; }
+  ul.clean { margin: 0; padding-left: 18px; }
+  ul.clean li { margin: 6px 0; }
+  footer { color: var(--ink-3); font-size: 13px; text-align: center; padding: 10px 0 30px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div class="eyebrow">Home care claims</div>
+    <h1>Will this claim be approved?</h1>
+    <p class="intro">An engine that predicts whether each claim is likely to be approved or denied, and why, before it is sent.</p>
+    <nav class="tabs" role="tablist" aria-label="Sections">
+      <button class="tab" role="tab" id="t-overview" aria-controls="overview" aria-selected="true">Overview</button>
+      <button class="tab" role="tab" id="t-design" aria-controls="design" aria-selected="false">Design</button>
+      <button class="tab" role="tab" id="t-how" aria-controls="how" aria-selected="false">How it works</button>
+      <button class="tab" role="tab" id="t-human" aria-controls="human" aria-selected="false">Human in the loop</button>
+      <button class="tab" role="tab" id="t-results" aria-controls="results" aria-selected="false">Results</button>
+      <button class="tab" role="tab" id="t-limits" aria-controls="limits" aria-selected="false">Limitations</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- OVERVIEW -->
+  <section class="panel active" id="overview" role="tabpanel" aria-labelledby="t-overview">
+    <div class="grid g4">
+      <div class="card tile"><div class="label">New claims predicted</div><div class="value">546</div><div class="note">learned from 3,830 past claims</div></div>
+      <div class="card tile"><div class="label">Exact code right</div><div class="value">98.3%</div><div class="note">on past claims it hadn't seen</div></div>
+      <div class="card tile"><div class="label">Likely to be denied</div><div class="value">170</div><div class="note">caught before sending</div></div>
+      <div class="card tile"><div class="label">Likely to be approved</div><div class="value">376</div><div class="note">375 with no flags</div></div>
+    </div>
+
+    <div class="card mt">
+      <h3>The problem</h3>
+      <div class="points">
+        <div class="point"><div class="dot">1</div><div><b>Each payer has its own rules</b><span class="muted">Break one and the claim is denied with a code.</span></div></div>
+        <div class="point"><div class="dot">2</div><div><b>Agencies find out too late</b><span class="muted">The denial only arrives after the claim is sent.</span></div></div>
+        <div class="point"><div class="dot">3</div><div><b>So we predict it first</b><span class="muted">Likely to be approved or denied, which code, and how to fix it.</span></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- DESIGN -->
+  <section class="panel" id="design" role="tabpanel" aria-labelledby="t-design">
+    <h2>The design</h2>
+    <p class="lead">Eight steps. The engine does the checking; a person stays in charge.</p>
+
+    <div class="card diagram">
+      <svg viewBox="0 0 1060 430" role="img" aria-labelledby="dg-t dg-d">
+        <title id="dg-t">Design workflow</title>
+        <desc id="dg-d">Build and test: 1 Clean, 2 Rules, 3 Engine, 4 Test, with a loop from Test back to Rules. Use on new claims: 5 Predict, 6 Fix, 7 Explain, 8 Review, with a loop from Review back to Test. A person is involved in steps 1, 2, 6 and 8; AI helps in steps 1, 2 and 7.</desc>
+        <defs>
+          <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="arrowhead"/></marker>
+        </defs>
+        <text x="40" y="58" class="row">BUILD AND TEST</text>
+        <text x="40" y="278" class="row">USE ON NEW CLAIMS</text>
+
+        <path d="M890,70 C890,24 390,24 390,66" class="loop" marker-end="url(#ah)"/>
+        <text x="640" y="24" text-anchor="middle" class="looptext">Wrong answer? Fix the rule</text>
+
+        <rect x="40" y="70" width="200" height="104" rx="12" class="box"/>
+        <text x="60" y="100" class="num">1</text><text x="80" y="100" class="title">Clean</text>
+        <text x="60" y="124" class="sub">Tidy the data</text>
+        <rect x="60" y="138" width="62" height="22" rx="11" class="pill-p"/><text x="91" y="153" text-anchor="middle" class="pilltext">Person</text>
+        <rect x="128" y="138" width="40" height="22" rx="11" class="pill-a"/><text x="148" y="153" text-anchor="middle" class="pilltext">AI</text>
+
+        <rect x="290" y="70" width="200" height="104" rx="12" class="box"/>
+        <text x="310" y="100" class="num">2</text><text x="330" y="100" class="title">Rules</text>
+        <text x="310" y="124" class="sub">Write down every rule</text>
+        <rect x="310" y="138" width="62" height="22" rx="11" class="pill-p"/><text x="341" y="153" text-anchor="middle" class="pilltext">Person</text>
+        <rect x="378" y="138" width="40" height="22" rx="11" class="pill-a"/><text x="398" y="153" text-anchor="middle" class="pilltext">AI</text>
+
+        <rect x="540" y="70" width="200" height="104" rx="12" class="box"/>
+        <text x="560" y="100" class="num">3</text><text x="580" y="100" class="title">Engine</text>
+        <text x="560" y="124" class="sub">Check every claim</text>
+
+        <rect x="790" y="70" width="200" height="104" rx="12" class="box"/>
+        <text x="810" y="100" class="num">4</text><text x="830" y="100" class="title">Test</text>
+        <text x="810" y="124" class="sub">Score on past claims</text>
+
+        <path d="M240,122 H286" class="flow" marker-end="url(#ah)"/>
+        <path d="M490,122 H536" class="flow" marker-end="url(#ah)"/>
+        <path d="M740,122 H786" class="flow" marker-end="url(#ah)"/>
+        <path d="M890,174 V230 H215 V286" class="flow" marker-end="url(#ah)"/>
+
+        <rect x="40" y="290" width="200" height="104" rx="12" class="box"/>
+        <text x="60" y="320" class="num">5</text><text x="80" y="320" class="title">Predict</text>
+        <text x="60" y="344" class="sub">Likely outcome + code</text>
+
+        <rect x="290" y="290" width="200" height="104" rx="12" class="box"/>
+        <text x="310" y="320" class="num">6</text><text x="330" y="320" class="title">Fix</text>
+        <text x="310" y="344" class="sub">Suggest a fix</text>
+        <rect x="310" y="358" width="62" height="22" rx="11" class="pill-p"/><text x="341" y="373" text-anchor="middle" class="pilltext">Person</text>
+
+        <rect x="540" y="290" width="200" height="104" rx="12" class="box"/>
+        <text x="560" y="320" class="num">7</text><text x="580" y="320" class="title">Explain</text>
+        <text x="560" y="344" class="sub">For likely denials</text>
+        <rect x="560" y="358" width="40" height="22" rx="11" class="pill-a"/><text x="580" y="373" text-anchor="middle" class="pilltext">AI</text>
+
+        <rect x="790" y="290" width="200" height="104" rx="12" class="box"/>
+        <text x="810" y="320" class="num">8</text><text x="830" y="320" class="title">Review</text>
+        <text x="810" y="344" class="sub">Person approves, sends</text>
+        <rect x="810" y="358" width="62" height="22" rx="11" class="pill-p"/><text x="841" y="373" text-anchor="middle" class="pilltext">Person</text>
+
+        <path d="M240,342 H286" class="flow" marker-end="url(#ah)"/>
+        <path d="M490,342 H536" class="flow" marker-end="url(#ah)"/>
+        <path d="M740,342 H786" class="flow" marker-end="url(#ah)"/>
+
+        <path d="M990,342 H1030 V122 H994" class="loop" marker-end="url(#ah)"/>
+        <text x="1046" y="232" class="looptext" text-anchor="middle" transform="rotate(90 1046 232)">Real outcomes</text>
+      </svg>
+      <div class="legend">
+        <span><i class="sw p"></i>Person decides</span>
+        <span><i class="sw a"></i>AI helps</span>
+        <span><i class="sw d"></i>Feedback loop</span>
+      </div>
+    </div>
+
+    <div class="grid g3 mt">
+      <div class="card"><h3>Rules, not guesswork</h3><p class="muted small">Payers publish their rules. Every decision traces back to one.</p></div>
+      <div class="card"><h3>Claims affect each other</h3><p class="muted small">Units used by one claim are gone for the next, so claims are checked in the order they're sent.</p></div>
+      <div class="card"><h3>AI explains, never decides</h3><p class="muted small">The engine makes the call. Claude explains each likely denial in plain words.</p></div>
+    </div>
+  </section>
+
+  <!-- HOW IT WORKS -->
+  <section class="panel" id="how" role="tabpanel" aria-labelledby="t-how">
+    <h2>How it works, on two real claims</h2>
+    <p class="lead">First a past claim, where we know what the payer did. Then a new claim, where we don't.</p>
+
+    <div class="switch" role="group" aria-label="Choose a claim">
+      <button aria-pressed="true" data-show="story-past">Past claim · outcome known</button>
+      <button aria-pressed="false" data-show="story-new">New claim · outcome unknown</button>
+    </div>
+
+    <!-- PAST -->
+    <div class="story active" id="story-past">
+      <ol class="steps">
+        <li><span class="n">1</span>
+          <h3>The claim as it arrives</h3>
+          <div class="raw">C001316 · AG010 · <mark>NORTHWIND HP</mark> · PT0026 · T1019 · <mark>08/05/2026</mark> · sent 2026-11-12 · 10 units · auth: <span class="blank">blank</span></div>
+          <p class="muted small" style="margin-top:8px">Messy: an odd payer name, a different date format, and no authorization number.</p>
+        </li>
+        <li><span class="n">2</span>
+          <h3>Clean it</h3>
+          <div class="change">
+            <span><code>NORTHWIND HP</code> → Northwind (PY01)</span>
+            <span><code>08/05/2026</code> → 5 Aug 2026</span>
+          </div>
+        </li>
+        <li><span class="n">3</span>
+          <h3>Check every rule</h3>
+          <div class="checks">
+            <div class="check"><span class="badge ok">✓ Pass</span><span>Not a duplicate <span class="why">· first claim for this visit</span></span><span class="code"></span></div>
+            <div class="check"><span class="badge no">✗ Broken</span><span>Sent in time <span class="why">· 99 days after the visit; limit is 45</span></span><span class="code">D03</span></div>
+            <div class="check"><span class="badge no">✗ Broken</span><span>Has an authorization number <span class="why">· it's blank</span></span><span class="code">D07</span></div>
+            <div class="check"><span class="badge skip">– Skipped</span><span>Authorization valid, units left <span class="why">· nothing to check</span></span><span class="code"></span></div>
+            <div class="check"><span class="badge ok">✓ Pass</span><span>Verified visit <span class="why">· 154 minutes on 5 Aug</span></span><span class="code"></span></div>
+            <div class="check"><span class="badge ok">✓ Pass</span><span>Units match visit time <span class="why">· 154 min supports 10 units</span></span><span class="code"></span></div>
+          </div>
+        </li>
+        <li><span class="n">4</span>
+          <h3>Pick the one code</h3>
+          <p class="muted">Two rules are broken, but the payer reports only one. In past claims, a missing authorization was always reported before lateness (7 of 7).</p>
+          <div class="verdict bad">Prediction: <b>Likely to be denied · D07</b></div>
+        </li>
+        <li><span class="n">5</span>
+          <h3>Compare with what really happened</h3>
+          <div class="compare">
+            <div><div class="k">Engine predicted</div><div class="v">Likely to be denied · D07</div></div>
+            <div><div class="k">Northwind said</div><div class="v">Denied · D07</div><div class="k">"Prior authorization number missing"</div></div>
+          </div>
+          <div class="match">✓ Match</div>
+          <p class="muted small" style="margin-top:12px">We did this for 972 past claims the engine hadn't seen: 98.3% got the exact code.</p>
+        </li>
+      </ol>
+    </div>
+
+    <!-- NEW -->
+    <div class="story" id="story-new">
+      <ol class="steps">
+        <li><span class="n">1</span>
+          <h3>The claim as it arrives</h3>
+          <div class="raw">C021766 · AG004 · PY03 · PT0237 · T1019 · 2026-08-14 · sent 2026-09-17 · <mark>21 units</mark> · AUTH13129 · <mark>corrects C016750</mark></div>
+          <p class="muted small" style="margin-top:8px">A corrected claim. The original was denied for a missing authorization number, which has now been added.</p>
+        </li>
+        <li><span class="n">2</span>
+          <h3>Clean it</h3>
+          <div class="change"><span>Already clean · PY03 = Summit</span></div>
+        </li>
+        <li><span class="n">3</span>
+          <h3>Check every rule</h3>
+          <div class="checks">
+            <div class="check"><span class="badge ok">✓ Pass</span><span>Not a duplicate <span class="why">· corrected claims never are</span></span><span class="code"></span></div>
+            <div class="check"><span class="badge ok">✓ Pass</span><span>Sent in time <span class="why">· 34 days; limit is 60</span></span><span class="code"></span></div>
+            <div class="check"><span class="badge ok">✓ Pass</span><span>Has an authorization number <span class="why">· the original problem is fixed</span></span><span class="code"></span></div>
+            <div class="check"><span class="badge ok">✓ Pass</span><span>Authorization valid, units left <span class="why">· 124 left, needs 21</span></span><span class="code"></span></div>
+            <div class="check"><span class="badge ok">✓ Pass</span><span>Verified visit <span class="why">· 309 minutes on 14 Aug</span></span><span class="code"></span></div>
+            <div class="check"><span class="badge no">✗ Broken</span><span>Units match visit time <span class="why">· 309 min supports 20 units, not 21</span></span><span class="code">D09</span></div>
+            <div class="check"><span class="badge no">✗ Broken</span><span>Whole hours only (Summit) <span class="why">· 21 isn't a multiple of 4</span></span><span class="code">D10</span></div>
+          </div>
+        </li>
+        <li><span class="n">4</span>
+          <h3>Pick the one code</h3>
+          <p class="muted">Summit reports the whole-hours rule first (16 of 16 past cases).</p>
+          <div class="verdict bad">Prediction: <b>Likely to be denied · D10</b></div>
+          <p class="muted small" style="margin-top:10px">Flagged: Summit has used D99 for this rule in 12 of 47 cases.</p>
+        </li>
+        <li><span class="n">5</span>
+          <h3>Suggest a fix</h3>
+          <div class="note-box">Bill <b>at most 20 units</b>. That fixes both problems: the claim would be <b>$122.00</b> instead of $128.10. A person sets the number; the engine never raises units.</div>
+        </li>
+        <li><span class="n">6</span>
+          <h3>Explain it in plain English</h3>
+          <blockquote>"Claim C021766 to Summit … is likely to be denied with code D10 … For dates of service from 1 Jul 2026, Summit requires units in whole hours (a multiple of 4), and this claim bills 21 units. The claim also has a second problem, D09 … Next step: a human must set the units: at most 20."</blockquote>
+          <p class="muted small" style="margin-top:8px">Written by Claude from the engine's facts, with every number checked against them. Claude explains only claims likely to be denied.</p>
+        </li>
+        <li><span class="n">7</span>
+          <h3>Send to a person</h3>
+          <div class="verdict">Review group: <b>Set units</b></div>
+          <p class="muted small" style="margin-top:10px">No real outcome yet. We'll only know once Summit replies.</p>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- HUMAN IN THE LOOP -->
+  <section class="panel" id="human" role="tabpanel" aria-labelledby="t-human">
+    <h2>Human in the loop</h2>
+    <p class="lead">The engine checks and suggests. A person decides.</p>
+
+    <h3>Where a person steps in</h3>
+    <div class="roles">
+      <div class="role"><div class="when">Before</div><b>Approve the rules</b><p>Check the AI-drafted rules against manuals and contracts.</p></div>
+      <div class="role"><div class="when">Per claim</div><b>Make judgment calls</b><p>Set units, choose to bill now or hold, fix visit records.</p></div>
+      <div class="role"><div class="when">Per claim</div><b>Check flags</b><p>Look at the 28 claims where the engine is less sure.</p></div>
+      <div class="role"><div class="when">Per claim</div><b>Approve and send</b><p>Nothing is ever sent automatically.</p></div>
+      <div class="role"><div class="when">After</div><b>Learn from outcomes</b><p>Approve rule changes when real decisions come back.</p></div>
+    </div>
+
+    <div class="card mt">
+      <h3>Why it matters</h3>
+      <div class="points">
+        <div class="point"><div class="dot">1</div><div><b>Real money, real care</b><span class="muted">A wrong denial delays payment for care that happened. A wrong approval can mean paying money back.</span></div></div>
+        <div class="point"><div class="dot">2</div><div><b>"Likely" is not certain</b><span class="muted">The engine predicts. It can't know about a contract change or a mistake in a visit record.</span></div></div>
+        <div class="point"><div class="dot">3</div><div><b>Some rules are educated guesses</b><span class="muted">Summit's whole-hours rule isn't in any manual. It was found in past denials and needs confirming.</span></div></div>
+        <div class="point"><div class="dot">4</div><div><b>Someone must be accountable</b><span class="muted">Changing units or visit records has legal weight. A named person should approve it, never an AI.</span></div></div>
+      </div>
+    </div>
+
+    <div class="callout mt">
+      <div class="icon">!</div>
+      <p><b>Not done in this run.</b> No expert reviewed anything. The rules, the code order and the cleaning were drafted by AI and haven't been signed off. No claim was fixed or sent.</p>
+    </div>
+
+    <h3 style="margin-top:30px">What an expert would do: claim C021766</h3>
+    <p class="muted" style="margin-bottom:18px">A Summit claim for 21 units of personal care on 14 Aug 2026.</p>
+    <ol class="steps">
+      <li><span class="n">1</span>
+        <h3><span class="who engine">Engine</span>Flags the claim</h3>
+        <div class="verdict bad">Likely to be denied · <b>D10</b></div>
+        <p class="muted small" style="margin-top:8px">21 units isn't whole hours, and the visit time only supports 20.</p>
+      </li>
+      <li><span class="n">2</span>
+        <h3><span class="who expert">Expert</span>Checks the rule</h3>
+        <ul class="q"><li>Is "whole hours only" really in this agency's Summit contract?</li><li>It isn't in the manual, so they check the contract or ask Summit.</li></ul>
+      </li>
+      <li><span class="n">3</span>
+        <h3><span class="who expert">Expert</span>Checks the visit</h3>
+        <ul class="q"><li>Was the visit really 309 minutes?</li><li>If the record is wrong, it's corrected in the visit system with evidence, never by billing more.</li></ul>
+      </li>
+      <li><span class="n">4</span>
+        <h3><span class="who expert">Expert</span>Sets the units</h3>
+        <div class="note-box">Bills <b>20 units</b>: <b>$122.00</b> instead of $128.10. The engine suggests the maximum; only a person sets the number.</div>
+      </li>
+      <li><span class="n">5</span>
+        <h3><span class="who expert">Expert</span>Approves and sends</h3>
+        <p class="muted">Before the filing deadline of 13 Oct 2026. With 20 units, the claim breaks no rules.</p>
+      </li>
+      <li><span class="n">6</span>
+        <h3><span class="who expert">Expert</span>Closes the loop</h3>
+        <p class="muted">When Summit replies, the outcome is compared with the prediction. If the rule turns out to be wrong, the expert updates it.</p>
+      </li>
+    </ol>
+    <p class="muted small">Other claims that need an expert: <b>C019627 / C019010</b> (which claim gets the last authorization units?) and <b>C021301</b> (check with Harbor before sending).</p>
+  </section>
+
+  <!-- RESULTS -->
+  <section class="panel" id="results" role="tabpanel" aria-labelledby="t-results">
+    <h2>Results</h2>
+    <p class="lead">Tested on past claims first, then run on the 546 new ones.</p>
+
+    <div class="switch" role="group" aria-label="Results view">
+      <button aria-pressed="true" data-show="res-summary">Summary</button>
+      <button aria-pressed="false" data-show="res-lookup">Look up a claim</button>
+    </div>
+
+    <div class="story active" id="res-summary">
+    <div class="card chart">
+      <h3>Exact code predicted right</h3>
+      <div class="sub">972 past claims the engine hadn't seen</div>
+      <div class="bars" id="acc"></div>
+      <p class="muted small" style="margin-top:12px">Most misses were "other" (D99) denials with no pattern.</p>
+    </div>
+
+    <div class="grid g2 mt">
+      <div class="card chart">
+        <h3>Why new claims are likely to be denied</h3>
+        <div class="sub">170 claims likely to be denied</div>
+        <div class="bars" id="codes"></div>
+        <details><summary>Show as table</summary><table id="codes-t"></table></details>
+      </div>
+      <div class="card chart">
+        <h3>What a person needs to do</h3>
+        <div class="sub">All 546 new claims</div>
+        <div class="bars" id="groups"></div>
+        <details><summary>Show as table</summary><table id="groups-t"></table></details>
+        <p class="muted small" style="margin-top:14px">$36.2K of $54.1K billed is likely to be approved.</p>
+      </div>
+    </div>
+    </div>
+
+    <div class="story" id="res-lookup">
+      <div class="card lookup">
+        <p style="margin:0 0 6px">Type a claim ID to see whether it is likely to be approved or denied.</p>
+        <ul class="clean muted" style="margin:0 0 16px">
+          <li><b>Likely to be denied:</b> you get an explanation written by Claude (an AI assistant) and what to fix.</li>
+          <li><b>Likely to be approved:</b> you get a one-line summary. For a full explanation, click <b>Ask Claude to explain</b> under the result.</li>
+        </ul>
+        <form id="lookup-form" autocomplete="off">
+          <label for="claim-input">Claim ID</label>
+          <input id="claim-input" list="claim-ids" placeholder="e.g. C021766" spellcheck="false">
+          <button class="btn" type="submit">Look up</button>
+          <datalist id="claim-ids"></datalist>
+        </form>
+        <div class="chips">Try:
+          <button class="chip" type="button">C021766</button>
+          <button class="chip" type="button">C021301</button>
+          <button class="chip" type="button">C019627</button>
+          <button class="chip" type="button">C018960</button>
+          <button class="chip" type="button">C001316</button>
+        </div>
+      </div>
+      <div id="lookup-result" class="mt" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <!-- LIMITATIONS -->
+  <section class="panel" id="limits" role="tabpanel" aria-labelledby="t-limits">
+    <h2>Limitations</h2>
+    <p class="lead">What to keep in mind.</p>
+    <div class="grid g2">
+      <div class="card"><h3>Predictions</h3><ul class="clean muted">
+        <li>About 1.6% of denials ("other", D99) are random and can't be predicted.</li>
+        <li>Some rules were found only in past claims. Confirm them with the payers.</li>
+        <li>A few code rankings rest on just 1–2 past examples.</li>
+        <li>No confidence scores yet: too few past examples to say how likely each prediction is.</li></ul></div>
+      <div class="card"><h3>Not built yet</h3><ul class="clean muted">
+        <li>No one has signed off the rules yet.</li>
+        <li>The review is a set of spreadsheets, not an app.</li>
+        <li>It doesn't learn from real outcomes yet.</li>
+        <li>Explanations need a Claude API key. Without one, the engine asks first, then uses templates that are hard to read.</li></ul></div>
+    </div>
+  </section>
+
+  <footer>Synthetic data · built with Python · explanations by Claude</footer>
+</main>
+
+<div id="tip" role="tooltip"></div>
+<script src="claims.js"></script>
+<script>
+  // tabs
+  const tabs = [...document.querySelectorAll('.tab')];
+  function openTab(id, push) {
+    tabs.forEach(t => {
+      const on = t.getAttribute('aria-controls') === id;
+      t.setAttribute('aria-selected', on);
+      document.getElementById(t.getAttribute('aria-controls')).classList.toggle('active', on);
+    });
+    if (push) history.replaceState(null, '', '#' + id);
+  }
+  tabs.forEach(t => t.addEventListener('click', () => openTab(t.getAttribute('aria-controls'), true)));
+  document.querySelector('.tabs').addEventListener('keydown', e => {
+    const i = tabs.indexOf(document.activeElement);
+    if (i < 0 || !['ArrowRight', 'ArrowLeft'].includes(e.key)) return;
+    const next = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
+    next.focus(); openTab(next.getAttribute('aria-controls'), true);
+  });
+  const start = location.hash.slice(1);
+  if (tabs.some(t => t.getAttribute('aria-controls') === start)) openTab(start, false);
+
+  // switches: each one only controls the views named by its own buttons
+  document.querySelectorAll('.switch').forEach(sw => {
+    const buttons = [...sw.querySelectorAll('button')];
+    buttons.forEach(b => b.addEventListener('click', () => {
+      buttons.forEach(x => {
+        x.setAttribute('aria-pressed', x === b);
+        document.getElementById(x.dataset.show).classList.toggle('active', x === b);
+      });
+    }));
+  });
+
+  // tooltip
+  const tip = document.getElementById('tip');
+  function showTip(e, title, body) {
+    tip.replaceChildren();
+    const b = document.createElement('b'); b.textContent = title; tip.appendChild(b);
+    tip.appendChild(document.createTextNode(body));
+    tip.style.display = 'block';
+    const r = e.target.getBoundingClientRect();
+    const x = e.clientX || (r.left + r.width / 2), y = e.clientY || r.top;
+    tip.style.left = Math.min(x + 12, window.innerWidth - tip.offsetWidth - 8) + 'px';
+    tip.style.top = (y - tip.offsetHeight - 10) + 'px';
+  }
+  const hideTip = () => { tip.style.display = 'none'; };
+
+  function barChart(id, rows, opts) {
+    const el = document.getElementById(id);
+    const max = opts.max || Math.max(...rows.map(r => r[1]));
+    rows.forEach(([label, value, note, dim]) => {
+      const cat = document.createElement('div'); cat.className = 'cat'; cat.textContent = label;
+      const lane = document.createElement('div'); lane.className = 'lane';
+      const bar = document.createElement('div'); bar.className = 'bar' + (dim ? ' dim' : '');
+      const pct = (value / max) * 86, text = opts.fmt(value), body = text + (note ? ' · ' + note : '');
+      bar.style.width = `max(${pct}%, 3px)`; bar.tabIndex = 0; bar.setAttribute('aria-label', `${label}: ${text}`);
+      bar.addEventListener('pointermove', e => showTip(e, label, body));
+      bar.addEventListener('pointerleave', hideTip);
+      bar.addEventListener('focus', e => showTip(e, label, body));
+      bar.addEventListener('blur', hideTip);
+      const val = document.createElement('div'); val.className = 'val'; val.textContent = text; val.style.left = `max(${pct}%, 3px)`;
+      lane.append(bar, val); el.append(cat, lane);
+    });
+    if (opts.table) {
+      const t = document.getElementById(opts.table);
+      const head = t.createTHead().insertRow();
+      [opts.col, opts.valCol].forEach((h, i) => { const th = document.createElement('th'); th.textContent = h; if (i) th.className = 'num'; head.appendChild(th); });
+      const body = t.createTBody();
+      rows.forEach(([label, value]) => {
+        const tr = body.insertRow();
+        tr.insertCell().textContent = label;
+        const c = tr.insertCell(); c.textContent = opts.fmt(value); c.className = 'num';
+      });
+    }
+  }
+
+  // claim lookup
+  const PAYER = { PY01: 'Northwind', PY02: 'Harbor', PY03: 'Summit' };
+  const KIND = { automatic: 'Automatic fix', human_units: 'Person sets units', human_choice: 'Person decides',
+                 action_needed: 'Action needed', write_off: 'Write off' };
+  const NEW = window.NEW_CLAIMS || {}, PAST = window.PAST_CLAIMS || {};
+  const newIds = Object.keys(NEW).sort();
+  const list = document.getElementById('claim-ids');
+  newIds.forEach(id => { const o = document.createElement('option'); o.value = id; list.appendChild(o); });
+  const out = document.getElementById('lookup-result');
+  const input = document.getElementById('claim-input');
+
+  function el(tag, cls, text) {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+  function normalise(raw) {
+    let v = raw.trim().toUpperCase().replace(/\s+/g, '');
+    if (/^\d+$/.test(v)) v = 'C' + v;
+    const m = v.match(/^C(\d+)$/);
+    return m ? 'C' + m[1].padStart(6, '0') : v;
+  }
+  function fmtDate(iso) {
+    if (!iso) return '–';
+    const [y, mo, d] = iso.split('-').map(Number);
+    return new Date(y, mo - 1, d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  }
+  function outcomeBadge(code, meaning) {
+    const wrap = el('div');
+    const b = el('div', 'outcome ' + (code ? 'denied' : 'paid'), code ? `✗ Likely to be denied · ${code}` : '✓ Likely to be approved');
+    wrap.appendChild(b);
+    if (code && meaning) wrap.appendChild(el('div', 'outcome-why', meaning));
+    return wrap;
+  }
+  function facts(pairs) {
+    const g = el('div', 'facts');
+    pairs.forEach(([k, v]) => { const c = el('div'); c.append(el('div', 'k', k), el('div', 'v', v)); g.appendChild(c); });
+    return g;
+  }
+  function section(title, node) {
+    const s = el('div', 'rsec'); s.append(el('h4', null, title), node); return s;
+  }
+
+  function showNew(id, c) {
+    const card = el('div', 'card');
+    const head = el('div', 'result-head');
+    const left = el('div');
+    left.append(el('div', 'id', id), el('div', 'kind', 'New claim · not sent yet · predicted outcome'));
+    head.append(left, outcomeBadge(c.code, c.meaning));
+    card.appendChild(head);
+    const f = [
+      ['Payer', `${PAYER[c.payer] || c.payer} (${c.payer})`], ['Service', c.service],
+      ['Date of service', fmtDate(c.dos)], ['Sent', fmtDate(c.sent)],
+      ['Units', String(c.units)], ['Amount', '$' + c.amount.toFixed(2)],
+      ['Filing deadline', c.deadline ? fmtDate(c.deadline) : 'None (Harbor)'],
+      ['Type', c.freq === '7' ? `Corrects ${c.orig}` : 'New claim'],
+    ];
+    card.appendChild(facts(f));
+    const why = el('div');
+    if (c.template_note) {
+      const n = el('div', 'claude-box err');
+      n.append(el('div', 'lbl', 'Claude explanation not used'), el('p', null, c.template_note));
+      n.lastChild.style.margin = '0'; n.style.marginTop = '0'; n.style.marginBottom = '10px';
+      why.appendChild(n);
+    }
+    why.appendChild(el('p', null, c.explanation));
+    card.appendChild(section('Why', why));
+    const todo = el('ul', 'todo');
+    if (c.steps.length) {
+      c.steps.forEach(([kind, text]) => {
+        const li = el('li'); li.append(el('span', 'kind-tag ' + kind, KIND[kind] || kind), el('span', null, text)); todo.appendChild(li);
+      });
+    } else {
+      const li = el('li'); li.append(el('span', 'kind-tag', 'Nothing to fix'), el('span', null, 'Send as it is.')); todo.appendChild(li);
+    }
+    card.appendChild(section('What to do', todo));
+    card.appendChild(section('Review group', el('p', null, c.group)));
+    if (!c.code) card.appendChild(askClaude(id, c));  // likely approvals only; denials already have Claude's text
+    if (c.flags.length) {
+      const ul = el('ul', 'flaglist'); c.flags.forEach(t => ul.appendChild(el('li', null, t)));
+      card.appendChild(section('Flags', ul));
+    }
+    out.replaceChildren(card);
+  }
+
+  // "Ask Claude": only on a person's click; needs the local helper (website/serve.py)
+  function askClaude(id, c) {
+    const box = el('div', 'ask');
+    const row = el('div', 'ask-row');
+    const btn = el('button', 'btn secondary', 'Ask Claude to explain');
+    btn.type = 'button';
+    row.append(btn, el('span', 'ask-hint', 'One Claude call. Shown here only, not saved.'));
+    const result = el('div');
+    box.append(row, result);
+    btn.addEventListener('click', async () => {
+      if (location.protocol === 'file:') {
+        const m = el('div', 'claude-box err');
+        m.append(el('div', 'lbl', 'Helper not running'));
+        const p = el('p'); p.style.margin = '0';
+        p.append('This button needs the local helper. In a terminal, run ', el('code', null, 'python3 website/serve.py'),
+                 ' and use the page it opens.');
+        m.appendChild(p);
+        result.replaceChildren(m);
+        return;
+      }
+      btn.disabled = true; const label = btn.textContent; btn.textContent = 'Asking Claude…';
+      result.replaceChildren();
+      try {
+        const r = await fetch('api/explain', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+                                               body: JSON.stringify({ claim_id: id }) });
+        const data = await r.json();
+        const m = el('div', 'claude-box' + (r.ok ? '' : ' err'));
+        m.append(el('div', 'lbl', r.ok ? 'Written by Claude on request · not saved' : 'Couldn\'t get an explanation'),
+                 el('p', null, r.ok ? data.explanation : data.error));
+        m.lastChild.style.margin = '0';
+        result.replaceChildren(m);
+      } catch (e) {
+        const m = el('div', 'claude-box err');
+        m.append(el('div', 'lbl', 'Helper not reachable'), el('p', null, 'Is website/serve.py still running?'));
+        result.replaceChildren(m);
+      } finally {
+        btn.disabled = false; btn.textContent = label;
+      }
+    });
+    return box;
+  }
+
+  function showPast(id, p) {
+    const [payer, status, actual, pred, remark] = p;
+    const card = el('div', 'card');
+    const head = el('div', 'result-head');
+    const left = el('div');
+    left.append(el('div', 'id', id), el('div', 'kind', `Past claim · ${PAYER[payer] || payer} · outcome known`));
+    head.appendChild(left);
+    card.appendChild(head);
+    const cmp = el('div', 'compare'); cmp.style.marginTop = '16px';
+    const a = el('div'); a.append(el('div', 'k', 'Engine predicted'), el('div', 'v', pred ? `Likely to be denied · ${pred}` : 'Likely to be approved'));
+    const b = el('div'); b.append(el('div', 'k', `${PAYER[payer] || payer} said`), el('div', 'v', actual ? `Denied · ${actual}` : 'Approved'));
+    if (remark) b.appendChild(el('div', 'k', `"${remark}"`));
+    cmp.append(a, b);
+    card.appendChild(cmp);
+    const ok = pred === actual;
+    const m = el('div', 'match', ok ? '✓ Match' : '✗ No match');
+    if (!ok) { m.style.background = 'var(--bad-soft)'; m.style.color = 'var(--bad)'; }
+    card.appendChild(m);
+    let note = 'Predicted with the final rules, using all past claims.';
+    if (!ok && actual === 'D99') note = '"Other" (D99) denials have no pattern, so the engine can\'t predict them.';
+    card.appendChild(el('p', 'muted small', note)).style.marginTop = '12px';
+    out.replaceChildren(card);
+  }
+
+  function lookup(raw) {
+    const id = normalise(raw);
+    if (!id) { out.replaceChildren(); return; }
+    input.value = id;
+    if (NEW[id]) return showNew(id, NEW[id]);
+    if (PAST[id]) return showPast(id, PAST[id]);
+    const card = el('div', 'card notfound');
+    card.appendChild(el('p', null, `No claim with ID ${id}.`));
+    card.appendChild(el('p', 'small', `New claim IDs run from ${newIds[0]} to ${newIds[newIds.length - 1]}. Past claim IDs also work.`));
+    out.replaceChildren(card);
+  }
+  document.getElementById('lookup-form').addEventListener('submit', e => { e.preventDefault(); lookup(input.value); });
+  document.querySelectorAll('.chip').forEach(c => c.addEventListener('click', () => lookup(c.textContent)));
+  if (!window.NEW_CLAIMS) out.replaceChildren(el('p', 'notfound', 'claims.js is missing. Run: python3 website/build_search_data.py'));
+
+  barChart('acc', [
+    ['Our engine', 98.3, 'approved or denied right: 98.8%'],
+    ['Guess "all approved"', 64.6, 'simple baseline', true],
+  ], { max: 100, fmt: v => v.toFixed(1) + '%' });
+
+  barChart('codes', [
+    ['No verified visit', 28, 'D01'],
+    ['Duplicate', 27, 'D05'],
+    ['Sent too late', 26, 'D03'],
+    ['More units than visit time', 24, 'D09'],
+    ['Over daily limit', 18, 'D06'],
+    ['Not whole hours', 17, 'D10 · Summit'],
+    ['Authorization used up', 13, 'D02'],
+    ['No authorization number', 9, 'D07'],
+    ['Wrong authorization', 5, 'D08'],
+    ['Wrong modifier', 2, 'D04'],
+    ['Other', 1, 'D99'],
+  ], { fmt: v => String(v), table: 'codes-t', col: 'Reason', valCol: 'Claims' });
+
+  barChart('groups', [
+    ['Approve as is', 375, 'no problems found'],
+    ['Quick approve', 14, 'automatic fix, same amount'],
+    ['Set units', 34, 'too many units billed'],
+    ['Bill now or hold', 32, 'units or daily limit run out'],
+    ['Action outside claim', 56, 'deadline, visit record, duplicate in this batch, or new authorization'],
+    ['Write off', 34, 'duplicate of an already-paid claim, or no visit'],
+    ['Check flag', 1, 'likely approved, but at risk'],
+  ], { fmt: v => String(v), table: 'groups-t', col: 'Group', valCol: 'Claims' });
+</script>
+</body>
+</html>

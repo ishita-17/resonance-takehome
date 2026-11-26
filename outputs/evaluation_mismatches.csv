@@ -1,0 +1,18 @@
+claim_id,payer,actual,pred,triage
+C002729,PY01,D99,,noise: unpredictable D99
+C003418,PY03,D99,,noise: unpredictable D99
+C004121,PY01,D99,,noise: unpredictable D99
+C004607,PY02,D99,,noise: unpredictable D99
+C005113,PY01,D99,,noise: unpredictable D99
+C006366,PY03,D99,D10,labelling: payer used D99 for the whole-hours rule
+C008504,PY03,D99,,noise: unpredictable D99
+C008555,PY03,D07,D09,investigate: possible missing or wrong rule
+C010183,PY02,D99,,noise: unpredictable D99
+C012372,PY02,,D02,investigate: possible missing or wrong rule
+C013491,PY01,D99,,noise: unpredictable D99
+C013827,PY03,D99,D10,labelling: payer used D99 for the whole-hours rule
+C017552,PY02,D99,,noise: unpredictable D99
+C018128,PY01,D99,,noise: unpredictable D99
+C018204,PY02,D99,,noise: unpredictable D99
+C021464,PY01,D03,D05,investigate: possible missing or wrong rule
+C021520,PY01,D09,D05,investigate: possible missing or wrong rule
